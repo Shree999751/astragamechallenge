@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VICE PROTOCOL // Miami Open World</title>
+  <meta name="description" content="Top-down Miami Vice open-world action game: Nano Banana key art, Three.js 3D horizon, 2.5D perspective city, drivable cars, weapons shop, police chases, and missions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Vice Protocol Miami Game Canvas"></canvas>
+
+    <!-- In-Game GTA HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <!-- Top-Left: Mission, Challenge & Interactive Radio -->
+        <div class="left-col">
+          <div class="mission-panel">
+            <div class="mission-tag" id="missionTag">MISSION 01</div>
+            <div class="mission-title" id="missionTitle">OCEAN DRIVE PICKUP</div>
+            <div class="mission-obj" id="missionObj">Drive to Ocean Drive Club and grab the briefcase</div>
+            <div class="challenge-bar">
+              <span class="ch-lbl">CHALLENGE:</span>
+              <span id="challengeText">Drift 140m in a car (0/140)</span>
+            </div>
+          </div>
+
+          <button id="radioPill" class="radio-pill" title="Switch Radio Station (R)">
+            📻 <span id="radioText">FLASH FM // SYNTHWAVE</span> <kbd>R</kbd>
+          </button>
+        </div>
+
+        <!-- Top-Right: Wanted, Cash, HP/Armor, Interactive Weapons & Shop -->
+        <div class="gta-status">
+          <div class="status-row">
+            <div class="wanted-stars" id="wantedStars" aria-label="Wanted Level">
+              <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+            </div>
+            <div class="cash-display" id="cashDisplay">$0</div>
+          </div>
+
+          <div class="bars-row">
+            <div class="gta-bar">
+              <span class="bar-lbl">HP</span>
+              <div class="bar-track"><div id="hpBar" class="bar-fill hp"></div></div>
+            </div>
+            <div class="gta-bar">
+              <span class="bar-lbl">ARMOR</span>
+              <div class="bar-track"><div id="armorBar" class="bar-fill armor"></div></div>
+            </div>
+          </div>
+
+          <div class="weapon-slots" id="weaponSlots">
+            <button class="w-slot active" data-w="0">1 PISTOL</button>
+            <button class="w-slot locked" data-w="1">2 UZI</button>
+            <button class="w-slot locked" data-w="2">3 SHOT</button>
+            <button class="w-slot locked" data-w="3">4 PLASMA</button>
+          </div>
+
+          <div class="weapon-row">
+            <button id="shopOpenBtn" class="shop-btn" title="Open Vice Black Market (B)">🛒 DEALER SHOP [B]</button>
+            <div class="hud-btns">
+              <button id="muteBtn" class="icon-btn" title="Mute Audio (M)">🔊</button>
+              <button id="pauseBtn" class="icon-btn" title="Pause (Esc)">⏸</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GTA Character Pager / Dialogue Callout with Nano Banana Portrait -->
+      <div id="pagerBox" class="pager-box hidden">
+        <img src="assets/vice-portrait.jpg" alt="Operative Portrait" class="pager-portrait" />
+        <span id="pagerAvatar" class="hidden"></span>
+        <div class="pager-body">
+          <div class="pager-sender" id="pagerSender">TOMMY // SAFEHOUSE</div>
+          <div class="pager-msg" id="pagerMsg">Welcome to Miami. Grab that Cheetah outside and hit Ocean Drive.</div>
+        </div>
+      </div>
+
+      <!-- Context Prompt -->
+      <div id="contextPrompt" class="context-prompt hidden">PRESS [F] TO ENTER VEHICLE</div>
+
+      <!-- Bottom Row: GPS Minimap + Controls Strip + Speedometer -->
+      <div class="hud-bottom">
+        <div class="minimap-frame">
+          <canvas id="minimapCanvas" width="164" height="164"></canvas>
+          <div class="minimap-footer">
+            <span class="minimap-label">MIAMI RADAR</span>
+            <span class="gps-dist" id="gpsDist">--m</span>
+          </div>
+        </div>
+
+        <div id="controlsStrip" class="controls-strip">
+          <span><kbd>WASD</kbd> Move/Drive</span>
+          <span><kbd>SPACE</kbd> Jump/Drift</span>
+          <span><kbd>F</kbd> Enter/Exit Car</span>
+          <span><kbd>CLICK</kbd> Shoot</span>
+          <span><kbd>B</kbd> Shop</span>
+          <span><kbd>R</kbd> Radio</span>
+        </div>
+
+        <div class="speedo-box hidden" id="speedoBox">
+          <div class="speed-val" id="speedVal">0</div>
+          <div class="speed-unit">MPH</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen with Nano Banana Key Art + Three.js 3D WebGL Horizon -->
+    <div id="titleScreen" class="overlay screen-title">
+      <div class="hero-art-bg"></div>
+      <canvas id="bg3dCanvas" class="bg3d-canvas"></canvas>
+
+      <div class="title-card">
+        <div class="title-hero-row">
+          <img src="assets/vice-portrait.jpg" alt="Vice Operative" class="title-portrait" />
+          <div class="title-headings">
+            <div class="vice-badge">ASTRA CHALLENGE // MIAMI EDITION</div>
+            <h1 class="vice-title">VICE <span>PROTOCOL</span></h1>
+          </div>
+        </div>
+
+        <p class="vice-sub">
+          Jack sports cars across a 2.5D Miami skyline, smash hydrants &amp; streetlamps, outrun 5-star police chases, gear up at the Black Market, and rule Ocean Drive.
+        </p>
+
+        <div class="feature-pills">
+          <div>🏙️ 2.5D Extruded 3D Skyline</div>
+          <div>🚗 Steerable Cars &amp; Drifting</div>
+          <div>🕴️ Living NPCs &amp; Destructibles</div>
+          <div>🛒 Dealer Shop, Radio &amp; 5 Missions</div>
+        </div>
+
+        <div class="cta-row">
+          <button id="playBtn" class="btn-vice">ENTER MIAMI</button>
+          <button id="freeRoamBtn" class="btn-outline">FREE ROAM CHAOS</button>
+        </div>
+
+        <div class="title-stats">
+          <div><span>BEST CASH</span><strong id="bestCash">$0</strong></div>
+          <div><span>MISSIONS</span><strong id="bestMissions">0/5</strong></div>
+          <div><span>CHALLENGES</span><strong id="bestChallenges">0</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Black Market / Ammu-Nation Shop -->
+    <div id="shopModal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="shop-header">
+          <div class="shop-dealer">
+            <img src="assets/vice-portrait.jpg" alt="Dealer" class="shop-portrait" />
+            <div>
+              <div class="vice-badge">MIAMI BLACK MARKET</div>
+              <h2>ARMS &amp; GARAGE</h2>
+            </div>
+          </div>
+          <div class="shop-cash" id="shopCash">$0</div>
+        </div>
+        <div id="shopItems" class="shop-grid"></div>
+        <div class="modal-actions">
+          <button id="shopCloseBtn" class="btn-vice small">BACK TO STREETS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause / Guide Modal -->
+    <div id="pauseModal" class="overlay hidden">
+      <div class="modal-card">
+        <div class="vice-badge">GAME PAUSED</div>
+        <h2>MIAMI GUIDE &amp; SETTINGS</h2>
+        <div class="controls-grid">
+          <div><kbd>WASD / Arrows</kbd> Walk / Steer</div>
+          <div><kbd>SHIFT</kbd> Sprint (On Foot)</div>
+          <div><kbd>SPACE</kbd> Jump (Foot) / Drift (Car)</div>
+          <div><kbd>F / E</kbd> Hijack / Exit Vehicle</div>
+          <div><kbd>LEFT CLICK</kbd> Fire Weapon</div>
+          <div><kbd>B / R</kbd> Dealer Shop / Radio</div>
+        </div>
+        <div class="settings-rows">
+          <label><input type="checkbox" id="audioToggle" checked /> Sound Effects</label>
+          <label><input type="checkbox" id="musicToggle" checked /> Miami Radio Music</label>
+          <label><input type="checkbox" id="shakeToggle" checked /> Camera Shake</label>
+        </div>
+        <div class="modal-actions">
+          <button id="resumeBtn" class="btn-vice small">RESUME</button>
+          <button id="quitBtn" class="btn-outline small">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Summary -->
+    <div id="endModal" class="overlay hidden">
+      <div class="modal-card center">
+        <div class="vice-badge" id="endBanner">WASTED</div>
+        <h2 id="endTitle">MIAMI RUN COMPLETE</h2>
+        <div class="end-stats">
+          <div><span>CASH EARNED</span><strong id="endCash">$0</strong></div>
+          <div><span>MISSIONS</span><strong id="endMissions">0/5</strong></div>
+          <div><span>CHALLENGES</span><strong id="endChallenges">0</strong></div>
+          <div><span>MAX WANTED</span><strong id="endStars">0 ★</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="shareBtn" class="btn-outline small">COPY STATS</button>
+          <button id="retryBtn" class="btn-vice small">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div id="touchStickZone" class="touch-stick-zone">
+        <div class="touch-stick-base"><div id="touchStickKnob" class="touch-stick-knob"></div></div>
+      </div>
+      <div class="touch-btns">
+        <button id="touchCarBtn" class="t-btn">CAR</button>
+        <button id="touchJumpBtn" class="t-btn">JUMP</button>
+        <button id="touchShootBtn" class="t-btn shoot">FIRE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open-Source Libraries (Three.js 3D WebGL + Canvas Confetti) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/world.js"></script>
+  <script defer src="src/sprites.js"></script>
+  <script defer src="src/bg3d.js"></script>
+  <script defer src="src/game.js"></script>
+</body>
+</html>
